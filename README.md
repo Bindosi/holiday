@@ -58,3 +58,7 @@ python3 -m http.server 8766
 ```
 
 The `?api=` switch only works on `localhost`. The real site always uses `https://admin.zenjishoppazz.com/api/cards`.
+
+## Jipime Udereva (`jipime/`)
+
+Swahili driving-theory practice: free sample exam and road-signs library; a paid pass (Flutterwave, same server as Zenji Cards) unlocks timed exams, topic practice, "repeat my mistakes" and progress. Server side and how to update the questions: `docs/jipime.md` in the backend repo.
