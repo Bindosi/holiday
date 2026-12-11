@@ -49,8 +49,8 @@
   function toast(msg) { const t = h("div", { class: "jp-toast", text: msg }); document.body.append(t); setTimeout(() => t.remove(), 2600); }
 
   // ------------------------------------------------------------ API
-  async function api(method, path, body, code) {
-    const headers = { Accept: "application/json" };
+  async function api(method, path, body, code, extra) {
+    const headers = Object.assign({ Accept: "application/json" }, extra || {});
     if (code) headers["X-Jipime-Code"] = code;
     if (body) headers["Content-Type"] = "application/json";
     let res;
@@ -165,7 +165,7 @@
       h("a", { href: "https://zenjishoppazz.com", target: "_blank", rel: "noopener", text: "Zenjishoppazz" }),
       " · Mazoezi tu: kwa mtihani rasmi fuata maelekezo ya chuo chako cha udereva.");
   }
-  function screen(...kids) { app.replaceChildren(...kids); window.scrollTo(0, 0); }
+  function screen(...kids) { app.replaceChildren(...kids.flat().filter((k) => k != null && k !== false)); window.scrollTo(0, 0); }
   function loading(msg) { screen(h("div", { class: "jp-loading" }, h("div", {}, h("div", { class: "jp-spin" }), msg || "Inapakia…"))); }
 
   // ------------------------------------------------------------ home
@@ -191,7 +191,8 @@
         tile("📚", "Mazoezi kwa mada", "Jibu na uone maelezo papo hapo", () => locked ? paySheet() : go("#/practice"), locked ? "🔒" : null, locked),
         tile("🔁", "Rudia makosa yangu", "Maswali uliyowahi kukosea", () => locked ? paySheet() : go("#/mistakes"), locked ? "🔒" : null, locked),
         tile("🛑", "Alama za barabarani", (s.signs || 157) + " alama kwa makundi, na maana zake", () => go("#/signs"), "BURE"),
-        tile("📈", "Maendeleo yangu", "Matokeo yako na maeneo dhaifu", () => go("#/progress"))),
+        tile("📈", "Maendeleo yangu", "Matokeo yako na maeneo dhaifu", () => go("#/progress")),
+        tile("🏫", "Kwa vyuo vya udereva", "Nunua namba za wanafunzi kwa punguzo", () => go("#/shule"))),
       locked ? h("div", { style: { marginTop: "16px" } },
         h("button", { class: "jp-btn block", onclick: paySheet, text: "Fungua yote: " + money("TZS", c.pass.TZS) + " kwa siku " + c.pass.days }),
         h("p", { style: { textAlign: "center", margin: "10px 0 0" } }, h("button", { class: "jp-link", onclick: restoreSheet, text: "Tayari umelipa? Weka namba ya kifurushi" }))) : null,
@@ -504,16 +505,177 @@
     bank = null; store.del("jp:bank");
   }
 
+
+  // ------------------------------------------------------------ driving schools
+  // A school buys N student codes; each code starts its days when the student first uses it.
+  // The school's page is opened with its manager code (JS-XXXX-XXXX), kept on this device.
+  const appLink = () => location.origin + location.pathname;
+  const schoolMsg = (code) => "Karibu Jipime Udereva! Jiandae kwa mtihani wa nadharia ya udereva.\n" +
+    "1. Fungua: " + appLink() + "\n2. Bonyeza \"Tayari umelipa? Weka namba ya kifurushi\"\n3. Weka namba yako: " + code +
+    "\nUna siku " + ((catalog && catalog.pass && catalog.pass.days) || 30) + " kuanzia unapoitumia mara ya kwanza.";
+
+  async function schoolHome() {
+    const c = await loadCatalog();
+    const packs = c.school_packs || [];
+    let size = (packs[1] || packs[0] || {}).size, cur = store.get("jp:cur", guessCurrency());
+    const err = h("div", { class: "jp-err", hidden: true });
+    const name = h("input", { autocomplete: "organization", placeholder: "Mf. Masingini Driving School", value: store.get("jp:school-name", "") });
+    const phone = h("input", { type: "tel", inputmode: "tel", autocomplete: "tel", placeholder: "07XX XXX XXX", value: store.get("jp:phone", "") });
+    const email = h("input", { type: "email", autocomplete: "email", placeholder: "si lazima", value: store.get("jp:email", "") });
+    const cards = h("div", { class: "jp-tiles" });
+    const seg = h("div", { class: "jp-seg" });
+    const btn = h("button", { class: "jp-btn block", onclick: pay });
+    function draw() {
+      seg.replaceChildren(...["TZS", "USD"].map((k) => h("button", { class: k === cur ? "on" : "", onclick: () => { cur = k; store.set("jp:cur", k); draw(); }, text: k === "TZS" ? "TSh" : "USD" })));
+      cards.replaceChildren(...packs.map((p) => {
+        const each = p[cur] / p.size, single = c.pass[cur];
+        const save = Math.round((1 - each / single) * 100);
+        return h("button", { class: "jp-tile" + (p.size === size ? " pick" : ""), "aria-pressed": p.size === size ? "true" : "false", onclick: () => { size = p.size; draw(); } },
+          h("div", { class: "ic", text: p.size }),
+          h("div", {}, h("b", { text: "Wanafunzi " + p.size + " · " + money(cur, p[cur]) }), h("span", { text: money(cur, each) + " kwa mwanafunzi" })),
+          save > 0 ? h("span", { class: "tag", text: "-" + save + "%" }) : null);
+      }));
+      const p = packs.find((x) => x.size === size);
+      btn.textContent = p ? "Lipa " + money(cur, p[cur]) : "Chagua kifurushi";
+      btn.disabled = !p || null;
+    }
+    async function pay() {
+      err.hidden = true;
+      if (name.value.trim().length < 2 || !phone.value.trim()) { err.textContent = "Weka jina la chuo na namba ya simu."; err.hidden = false; return; }
+      store.set("jp:school-name", name.value.trim()); store.set("jp:phone", phone.value.trim()); store.set("jp:email", email.value.trim());
+      btn.disabled = true; btn.textContent = "Inafungua malipo…";
+      const r = await api("POST", "/school/checkout", { size, currency: cur, school_name: name.value.trim(), phone: phone.value.trim(), email: email.value.trim() || null, return_url: appLink() });
+      if (!r.ok) { err.textContent = r.message; err.hidden = false; draw(); return; }
+      location.href = r.data.checkout_url;
+    }
+    draw();
+    const mine = store.get("jp:school", null);
+    screen(top("Kwa vyuo vya udereva", "Namba za wanafunzi kwa bei ya jumla", "#/"),
+      mine ? h("button", { class: "jp-btn block dark", style: { marginBottom: "14px" }, onclick: () => go("#/shule/ukurasa"), text: "Fungua ukurasa wa chuo chako →" }) : null,
+      h("section", { class: "jp-hero" },
+        h("h2", {}, "Wape wanafunzi wako ", h("em", { text: "mazoezi" }), " kabla ya mtihani."),
+        h("p", { text: "Nunua namba za wanafunzi kwa pamoja. Kila namba inaanza siku zake " + c.pass.days + " pale mwanafunzi anapoitumia mara ya kwanza, hivyo unaweza kuzigawa kadri wanafunzi wapya wanavyojiunga." }),
+        h("ul", { class: "jp-feats light" },
+          h("li", { text: "Ukurasa wa chuo: ona namba zipi zimetumika na zipi bado" }),
+          h("li", { text: "Andika jina la mwanafunzi kwenye kila namba" }),
+          h("li", { text: "Chapisha kadi za namba au zitume kwa WhatsApp" }))),
+      h("div", { class: "jp-sec", text: "Chagua kifurushi" }), seg, cards,
+      h("div", { class: "jp-card", style: { marginTop: "14px" } },
+        h("label", { class: "jp-field" }, "Jina la chuo", name),
+        h("label", { class: "jp-field" }, "Namba ya simu (ya malipo na mawasiliano)", phone),
+        h("label", { class: "jp-field" }, "Barua pepe", email),
+        err, btn,
+        h("p", { class: "jp-note", text: cur === "TZS" ? "Lipa kwa M-Pesa, Mixx by Yas, Airtel Money au kadi." : "Pay by card, Apple Pay or Google Pay." })),
+      h("p", { style: { textAlign: "center", margin: "14px 0 0" } }, h("button", { class: "jp-link", onclick: schoolRestore, text: "Tayari nina namba ya chuo (JS-…)" })),
+      foot());
+  }
+
+  function schoolRestore() {
+    const input = h("input", { placeholder: "JS-XXXX-XXXX", autocapitalize: "characters", autocomplete: "off", style: { textTransform: "uppercase", letterSpacing: "2px" } });
+    const err = h("div", { class: "jp-err", hidden: true });
+    const btn = h("button", { class: "jp-btn block", text: "Fungua ukurasa", onclick: async () => {
+      err.hidden = true; btn.disabled = true;
+      const r = await api("GET", "/school", null, null, { "X-School-Code": input.value.trim() });
+      btn.disabled = false;
+      if (!r.ok) { err.textContent = r.message; err.hidden = false; return; }
+      store.set("jp:school", r.data.admin_code); close(); go("#/shule/ukurasa");
+    } });
+    const close = sheet(h("h3", { text: "Namba ya chuo" }),
+      h("p", { class: "sub", text: "Uliipata baada ya kulipa (inaanza na JS-). Si namba ya mwanafunzi." }),
+      h("label", { class: "jp-field" }, "Namba", input), err, btn);
+    setTimeout(() => input.focus(), 50);
+  }
+
+  async function handleSchoolReturn(txRef) {
+    loading("Tunathibitisha malipo ya chuo…");
+    let r;
+    for (let k = 0; k < 6; k++) {
+      r = await api("POST", "/school/confirm", { tx_ref: txRef });
+      if (r.ok || r.status !== 409) break;
+      await new Promise((res) => setTimeout(res, 3000));
+    }
+    if (!r.ok) {
+      screen(top("Malipo", null, "#/shule"), h("div", { class: "jp-err", text: r.message || "Hatukuweza kuthibitisha malipo bado." }),
+        h("p", { text: "Kama pesa imekatwa, subiri dakika moja kisha bonyeza hapa:" }),
+        h("button", { class: "jp-btn", onclick: () => { location.href = location.pathname + "?status=successful&tx_ref=" + encodeURIComponent(txRef); }, text: "Thibitisha tena" }), foot());
+      return true;
+    }
+    store.set("jp:school", r.data.admin_code);
+    history.replaceState(null, "", location.pathname + "#/shule/ukurasa"); // no hashchange: keep the "just paid" view
+    schoolDash(r.data, true);
+    return true;
+  }
+
+  async function schoolDash(preloaded, justPaid) {
+    const admin = store.get("jp:school", null);
+    if (!admin) { go("#/shule"); return; }
+    let d = preloaded && preloaded.codes ? preloaded : null;
+    if (!d) {
+      loading();
+      const r = await api("GET", "/school", null, null, { "X-School-Code": admin });
+      if (!r.ok) { store.del("jp:school"); screen(top("Ukurasa wa chuo", null, "#/shule"), h("div", { class: "jp-err", text: r.message }), foot()); return; }
+      d = r.data;
+    }
+    await loadCatalog();
+    let filter = "unused";
+    const list = h("div", { class: "jp-codes" });
+    const chipsRow = h("div", { class: "jp-filters" });
+    const stateName = { unused: "Haijatumika", active: "Inatumika", expired: "Imeisha" };
+    function draw() {
+      chipsRow.replaceChildren(...[["unused", "Hazijatumika (" + d.counts.unused + ")"], ["active", "Zinatumika (" + d.counts.active + ")"], ["expired", "Zimeisha (" + d.counts.expired + ")"], ["all", "Zote (" + d.size + ")"]]
+        .map(([f, t]) => h("button", { class: "jp-chip" + (f === filter ? " on" : ""), onclick: () => { filter = f; draw(); }, text: t })));
+      const rows = d.codes.filter((x) => filter === "all" || x.state === filter);
+      list.replaceChildren(...rows.map((x) => {
+        const label = h("input", { class: "jp-label", value: x.label || "", placeholder: "Jina la mwanafunzi", maxlength: 80,
+          onchange: async (e) => {
+            const v = e.target.value.trim();
+            const r = await api("POST", "/school/codes/" + encodeURIComponent(x.code), { label: v || null }, null, { "X-School-Code": admin });
+            if (r.ok) { x.label = v; toast("Imehifadhiwa"); } else toast(r.message);
+          } });
+        return h("div", { class: "jp-coderow" },
+          h("div", { class: "c" }, h("b", { text: x.code }),
+            h("span", { class: "st " + x.state, text: stateName[x.state] + (x.expires_at ? " · hadi " + new Date(x.expires_at).toLocaleDateString("sw-TZ") : "") })),
+          label,
+          h("div", { class: "a" },
+            h("a", { class: "jp-btn sm", href: "https://wa.me/?text=" + encodeURIComponent(schoolMsg(x.code)), target: "_blank", rel: "noopener", text: "WhatsApp" }),
+            h("button", { class: "jp-btn sm ghost", onclick: () => navigator.clipboard?.writeText(x.code).then(() => toast("Imenakiliwa")), text: "Nakili" })));
+      }));
+      if (!rows.length) list.append(h("p", { class: "jp-empty", text: "Hakuna namba hapa." }));
+    }
+    const printSheet = h("div", { class: "jp-print" }, d.codes.filter((x) => x.state === "unused").map((x) =>
+      h("div", { class: "pc" }, h("b", { text: "Jipime Udereva" }), h("div", { class: "code", text: x.code }),
+        h("p", { text: "Fungua " + appLink().replace(/^https?:\/\//, "") + " → \"Tayari umelipa? Weka namba ya kifurushi\". Siku " + d.days + " zinaanza unapoitumia." }),
+        x.label ? h("i", { text: x.label }) : null, h("small", { text: d.school_name }))));
+    screen(top(d.school_name, "Ukurasa wa chuo", "#/shule"),
+      justPaid ? h("div", { class: "jp-card", style: { marginBottom: "14px" } },
+        h("b", { text: "Malipo yamepokelewa. Asante! 🎉" }),
+        h("p", { style: { margin: "6px 0" }, text: "Hii ni namba ya chuo chako. Itunze: ndiyo inayofungua ukurasa huu kwenye simu au kompyuta nyingine. Usiwape wanafunzi." }),
+        h("div", { class: "jp-code", text: d.admin_code })) : null,
+      h("div", { class: "jp-stats", style: { marginBottom: "10px" } },
+        h("div", { class: "jp-stat" }, h("b", { text: d.counts.unused }), h("span", { text: "hazijatumika" })),
+        h("div", { class: "jp-stat" }, h("b", { text: d.counts.active }), h("span", { text: "zinatumika" })),
+        h("div", { class: "jp-stat" }, h("b", { text: d.counts.expired }), h("span", { text: "zimeisha" }))),
+      h("div", { class: "jp-nav", style: { marginTop: "6px" } },
+        h("button", { class: "jp-btn", onclick: () => window.print(), text: "🖨 Chapisha kadi" }),
+        h("button", { class: "jp-btn ghost", onclick: () => navigator.clipboard?.writeText(d.codes.filter((x) => x.state === "unused").map((x) => x.code).join("\n")).then(() => toast("Namba zote zimenakiliwa")), text: "Nakili zote" })),
+      chipsRow, list,
+      h("p", { class: "jp-note", style: { color: "#b9bdc3", textAlign: "center" } }, "Namba ya chuo: ", h("b", { text: d.admin_code }), " · ",
+        h("button", { class: "jp-link", onclick: () => go("#/shule"), text: "Nunua namba zaidi" })),
+      foot(), printSheet);
+    draw();
+  }
+
   // ------------------------------------------------------------ back from Flutterwave
   async function handleReturn() {
     const txRef = params.get("tx_ref");
-    if (!txRef || !/^jp_/.test(txRef)) return false;
+    if (!txRef || !/^jps?_/.test(txRef)) return false;
     const status = params.get("status");
     history.replaceState(null, "", location.pathname + location.hash);
     if (status && status !== "successful" && status !== "completed") {
       toast("Malipo hayakukamilika.");
       return false;
     }
+    if (/^jps_/.test(txRef)) return handleSchoolReturn(txRef);
     loading("Tunathibitisha malipo yako…");
     let r;
     for (let k = 0; k < 6; k++) { // mobile money can take a few seconds to confirm
@@ -546,7 +708,7 @@
   function route() {
     document.querySelector(".jp-sheet-bg")?.remove();
     const r = location.hash.replace(/^#/, "") || "/";
-    ({ "/": home, "/sample": sample, "/exam": exam, "/practice": practice, "/mistakes": mistakes, "/signs": signsLib, "/progress": progressScreen }[r] || home)();
+    ({ "/": home, "/sample": sample, "/exam": exam, "/practice": practice, "/mistakes": mistakes, "/signs": signsLib, "/progress": progressScreen, "/shule": schoolHome, "/shule/ukurasa": schoolDash }[r] || home)();
   }
   window.addEventListener("hashchange", route);
   (async () => {

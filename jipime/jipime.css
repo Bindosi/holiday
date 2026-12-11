@@ -205,3 +205,34 @@ a { color: var(--line); }
 @keyframes jpfade { from { opacity: 0; } }
 @keyframes jpup { from { transform: translateY(24px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ---------- driving schools */
+.jp-tile.pick { box-shadow: 0 0 0 3px var(--line), 0 2px 0 rgba(0,0,0,.35); }
+.jp-tile .ic { font: 900 18px var(--display); }
+.jp-feats.light { position: relative; z-index: 1; color: #d6d9dd; margin: 0; }
+.jp-codes { display: grid; gap: 8px; }
+.jp-coderow { background: var(--paper); color: var(--ink); border-radius: 14px; padding: 12px; display: grid; gap: 8px; grid-template-columns: 1fr; }
+.jp-coderow .c { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.jp-coderow .c b { font: 900 18px var(--display); letter-spacing: 1.5px; }
+.jp-coderow .st { font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: var(--paper-2); color: var(--ink-soft); }
+.jp-coderow .st.active { background: var(--good-bg); color: var(--good); }
+.jp-coderow .st.expired { background: var(--bad-bg); color: var(--bad); }
+.jp-coderow .a { display: flex; gap: 8px; }
+.jp-coderow .a .jp-btn { flex: 1; text-decoration: none; }
+.jp-coderow .a .jp-btn.ghost { color: var(--ink); box-shadow: inset 0 0 0 2px var(--paper-2); }
+.jp-label { min-height: 40px; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--paper-2); background: #fff; color: var(--ink); width: 100%; }
+.jp-label:focus { outline: none; border-color: var(--asphalt); }
+@media (min-width: 560px) { .jp-coderow { grid-template-columns: 1.1fr 1fr auto; align-items: center; } .jp-coderow .a .jp-btn { flex: none; } }
+.jp-print { display: none; }
+@media print {
+  @page { margin: 10mm; }
+  body { background: #fff !important; }
+  body > *:not(#app), #app > *:not(.jp-print) { display: none !important; }
+  .jp { padding: 0; max-width: none; }
+  .jp-print { display: grid !important; grid-template-columns: 1fr 1fr; gap: 6mm; }
+  .jp-print .pc { border: 1.5px dashed #333; border-radius: 4mm; padding: 5mm; color: #111; break-inside: avoid; font-family: var(--body); }
+  .jp-print .pc b { font: 900 13pt var(--display); }
+  .jp-print .code { font: 900 17pt var(--display); letter-spacing: 1.5px; margin: 2mm 0; white-space: nowrap; }
+  .jp-print p { font-size: 9pt; margin: 0 0 2mm; }
+  .jp-print i, .jp-print small { display: block; font-size: 9pt; color: #444; }
+}
