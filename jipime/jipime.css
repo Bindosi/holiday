@@ -236,3 +236,16 @@ a { color: var(--line); }
   .jp-print p { font-size: 9pt; margin: 0 0 2mm; }
   .jp-print i, .jp-print small { display: block; font-size: 9pt; color: #444; }
 }
+
+/* Exam paper: 10 questions per page, submit at the end */
+.jp-sticky { position: sticky; top: 0; z-index: 5; background: var(--asphalt, #23272e); padding: 10px 0; margin-bottom: 8px; }
+.jp-hint { font-size: 14px; color: #c9ccd1; margin: 0 0 12px; line-height: 1.45; }
+.jp-paper { display: grid; gap: 14px; }
+.jp-paper-q { border-left: 5px solid transparent; transition: border-color .2s, box-shadow .2s; }
+.jp-paper-q.answered { border-left-color: var(--good); }
+.jp-paper-q.flash { box-shadow: 0 0 0 3px var(--line, #f2c230), 0 4px 0 rgba(0,0,0,.35); }
+.jp-pages { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.jp-pages button { flex: 1; min-width: 110px; height: 42px; border-radius: 10px; border: 0; background: var(--asphalt-3); color: #c9ccd1; font-weight: 700; font-size: 13px; }
+.jp-pages button.done { background: #4a515b; color: #fff; }
+.jp-pages button.done::after { content: " ✓"; color: #7fd49b; }
+.jp-pages button.cur { box-shadow: inset 0 0 0 2px var(--line); color: var(--line); }

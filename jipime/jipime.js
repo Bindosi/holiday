@@ -200,7 +200,8 @@
   }
 
   // ------------------------------------------------------------ quiz engine
-  // mode: "sample" | "exam" (timed, answers at the end) | "practice" (instant feedback)
+  // mode: "sample" | "exam" (exam paper: 10 questions a page, submit at the end, timed)
+  //       | "practice" (one question at a time, instant feedback)
   function runQuiz(questions, opts) {
     const mode = opts.mode;
     const answers = new Array(questions.length).fill(null);
@@ -247,6 +248,71 @@
         })));
       tick();
     }
+    // ---- Exam paper layout (sample and full exam): like the real exam,
+    // 10 questions per page, choose answers, submit once at the end.
+    const PER_PAGE = 10;
+    const pages = Math.ceil(questions.length / PER_PAGE);
+    let page = 0;
+    function answeredCount() { return answers.filter((a) => a != null).length; }
+    function pageDone(p) {
+      for (let k = p * PER_PAGE; k < Math.min(questions.length, (p + 1) * PER_PAGE); k++) if (answers[k] == null) return false;
+      return true;
+    }
+    function updateCounters() {
+      const done = answeredCount();
+      const c = document.getElementById("jp-count"); if (c) c.textContent = done + "/" + questions.length + " yamejibiwa";
+      const bar = document.getElementById("jp-prog"); if (bar) bar.style.width = (done / questions.length * 100) + "%";
+      document.querySelectorAll(".jp-pages button").forEach((btn, p) => btn.classList.toggle("done", pageDone(p)));
+    }
+    function paperCard(k) {
+      const q = questions[k];
+      const card = h("article", { class: "jp-card jp-paper-q" + (answers[k] != null ? " answered" : ""), id: "jp-q" + k });
+      const btns = q.o.map((text, v) => h("button", {
+        class: "jp-opt" + (answers[k] === v ? " sel" : ""),
+        "aria-pressed": answers[k] === v ? "true" : "false",
+        onclick: () => {
+          answers[k] = v;
+          btns.forEach((bt, n) => { bt.classList.toggle("sel", n === v); bt.setAttribute("aria-pressed", n === v ? "true" : "false"); });
+          card.classList.add("answered");
+          updateCounters();
+        },
+      }, h("span", { class: "k", text: "ABCD"[v] || v + 1 }), h("span", { text })));
+      card.append(...[
+        h("div", { class: "jp-qnum", text: "Swali " + (k + 1) + (q.src === "sign" ? " · alama" : "") }),
+        h("div", { class: "jp-q", text: q.q }),
+        q.img ? h("div", { class: "jp-sign" }, h("img", { src: signSrc(q.img), alt: "Alama ya barabarani", loading: "lazy" })) : null,
+        h("div", { class: "jp-opts" }, btns)].filter(Boolean));
+      return card;
+    }
+    function renderPaged(focusK) {
+      const from = page * PER_PAGE, to = Math.min(questions.length, from + PER_PAGE);
+      const last = page === pages - 1;
+      const cards = [];
+      for (let k = from; k < to; k++) cards.push(paperCard(k));
+      screen(
+        top(opts.title, pages > 1 ? "Ukurasa " + (page + 1) + " kati ya " + pages : null, "#/"),
+        h("div", { class: "jp-bar jp-sticky" },
+          h("span", { id: "jp-count", text: answeredCount() + "/" + questions.length + " yamejibiwa" }),
+          h("div", { class: "jp-progress" }, h("i", { id: "jp-prog", style: { width: (answeredCount() / questions.length * 100) + "%" } })),
+          deadline ? h("span", { class: "jp-timer", id: "jp-timer" }) : null),
+        page === 0 ? h("p", { class: "jp-hint", text: "Chagua jibu moja kwa kila swali. Unaweza kubadilisha jibu kabla ya kuwasilisha. Bonyeza “Wasilisha majibu” ukimaliza." }) : null,
+        h("div", { class: "jp-paper" }, cards),
+        h("div", { class: "jp-nav" },
+          page > 0 ? h("button", { class: "jp-btn ghost", onclick: () => { page--; renderPaged(); }, text: "← Ukurasa uliopita" }) : null,
+          last
+            ? h("button", { class: "jp-btn", onclick: confirmFinish, text: "Wasilisha majibu" })
+            : h("button", { class: "jp-btn", onclick: () => { page++; renderPaged(); }, text: "Ukurasa unaofuata →" })),
+        pages > 1 ? h("div", { class: "jp-pages" }, Array.from({ length: pages }, (_, p) => {
+          const a = p * PER_PAGE + 1, z = Math.min(questions.length, (p + 1) * PER_PAGE);
+          return h("button", { class: (pageDone(p) ? "done" : "") + (p === page ? " cur" : ""), onclick: () => { page = p; renderPaged(); }, text: "Maswali " + a + "–" + z });
+        })) : null);
+      tick();
+      if (focusK != null) {
+        const el = document.getElementById("jp-q" + focusK);
+        if (el) { el.scrollIntoView({ block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1600); }
+      }
+    }
+
     function choose(k) {
       if (instant && answers[i] != null) return;
       answers[i] = k;
@@ -263,7 +329,11 @@
     if (deadline) timer = setInterval(tick, 1000);
     function confirmFinish() {
       const left = answers.filter((a) => a == null).length;
-      if (left && !confirm("Bado maswali " + left + " hayajajibiwa. Maliza hata hivyo?")) return;
+      if (left && !confirm("Bado maswali " + left + " hayajajibiwa. Wasilisha hata hivyo?")) {
+        // Take them to the first unanswered question.
+        if (!instant) { const k = answers.findIndex((a) => a == null); page = Math.floor(k / PER_PAGE); renderPaged(k); }
+        return;
+      }
       finish();
     }
     function finish() {
@@ -279,7 +349,7 @@
     }
     function stop() { clearInterval(timer); finished = true; window.removeEventListener("hashchange", stop); }
     window.addEventListener("hashchange", stop);
-    render();
+    if (instant) render(); else renderPaged();
   }
 
   function results(questions, answers, pct, right, opts) {
