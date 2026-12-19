@@ -143,31 +143,46 @@
         g.strokeStyle = th.accent2; g.lineWidth = 3; g.beginPath(); g.moveTo(260, y + 40); g.lineTo(W - 260, y + 40); g.stroke();
         y += 130;
         g.fillStyle = th.ink; g.font = "500 40px Figtree, sans-serif";
-        wrap(d.reason || "", W / 2, y, W - 300, 56, 5);
-        // seal
-        const sx = W / 2, sy = H - 420;
+        const reasonLines = d.reason ? wrap(d.reason, W / 2, y, W - 300, 56, 5) : 0;
+        const reasonEnd = y + Math.max(0, reasonLines - 1) * 56 + 16;
+
+        // Signature row: two columns that never reach the middle of the page.
+        const by = H - 330, colW = W / 2 - 40 - 170;
+        // Seal: centred in the space between the reason and the signatures,
+        // scaled down if the reason is long, so it never touches the text.
+        const space = (by - 80) - (reasonEnd + 24);
+        const sc = Math.max(0.55, Math.min(1, space / 342));
+        const sx = W / 2, sy = reasonEnd + 24 + 112 * sc + Math.max(0, (space - 342 * sc) / 2);
+        g.save(); g.translate(sx, sy); g.scale(sc, sc);
         g.fillStyle = th.ribbon;
-        g.beginPath(); g.moveTo(sx - 60, sy + 40); g.lineTo(sx - 100, sy + 210); g.lineTo(sx - 50, sy + 180); g.lineTo(sx - 20, sy + 230); g.lineTo(sx, sy + 60); g.fill();
-        g.beginPath(); g.moveTo(sx + 60, sy + 40); g.lineTo(sx + 100, sy + 210); g.lineTo(sx + 50, sy + 180); g.lineTo(sx + 20, sy + 230); g.lineTo(sx, sy + 60); g.fill();
+        g.beginPath(); g.moveTo(-60, 40); g.lineTo(-100, 210); g.lineTo(-50, 180); g.lineTo(-20, 230); g.lineTo(0, 60); g.fill();
+        g.beginPath(); g.moveTo(60, 40); g.lineTo(100, 210); g.lineTo(50, 180); g.lineTo(20, 230); g.lineTo(0, 60); g.fill();
         g.fillStyle = th.seal;
-        g.beginPath(); for (let k = 0; k < 40; k++) { const a = (k / 40) * Math.PI * 2, r = k % 2 ? 100 : 112; g.lineTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r); } g.closePath(); g.fill();
-        g.strokeStyle = th.paper; g.lineWidth = 4; g.beginPath(); g.arc(sx, sy, 80, 0, 7); g.stroke();
-        g.fillStyle = th.paper; g.font = "900 30px 'Playfair Display', Georgia, serif"; g.fillText("OFFICIAL", sx, sy - 4);
-        g.font = "800 22px Figtree, sans-serif"; g.fillText(String(d.date || "").slice(0, 4) || "★", sx, sy + 30);
-        // signature and date
-        const by = H - 330;
+        g.beginPath(); for (let k = 0; k < 40; k++) { const a = (k / 40) * Math.PI * 2, r = k % 2 ? 100 : 112; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill();
+        g.strokeStyle = th.paper; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, 80, 0, 7); g.stroke();
+        g.fillStyle = th.paper; g.textAlign = "center"; g.font = "900 30px 'Playfair Display', Georgia, serif"; g.fillText("OFFICIAL", 0, -4);
+        g.font = "800 22px Figtree, sans-serif"; g.fillText(String(d.date || "").slice(0, 4) || "★", 0, 30);
+        g.restore();
+
+        // Signature (left column): name shrinks to fit, title wraps to two lines.
         g.textAlign = "left"; g.fillStyle = th.ink;
-        g.font = "400 64px 'Great Vibes', cursive"; g.fillText(d.by || "", 170, by);
-        g.strokeStyle = th.ink; g.lineWidth = 2; g.beginPath(); g.moveTo(170, by + 20); g.lineTo(470, by + 20); g.stroke();
-        g.font = "600 28px Figtree, sans-serif"; g.fillText(d.byTitle || "Signed", 170, by + 64);
+        if (d.by) { fit(d.by, "400 {s}px 'Great Vibes', cursive", 64, colW); g.fillText(d.by, 170, by); }
+        g.strokeStyle = th.ink; g.lineWidth = 2; g.beginPath(); g.moveTo(170, by + 20); g.lineTo(170 + colW, by + 20); g.stroke();
+        const title = d.byTitle || "Signed";
+        g.font = "600 28px Figtree, sans-serif";
+        if (g.measureText(title).width > colW * 2) g.font = "600 23px Figtree, sans-serif";
+        wrap(title, 170, by + 62, colW, 34, 2);
+
+        // Date (right column)
         g.textAlign = "right";
         let dateText = d.date || "";
         try { if (d.date) dateText = new Date(d.date + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }); } catch (_) {}
-        g.font = "600 36px Figtree, sans-serif"; g.fillText(dateText, W - 170, by);
-        g.strokeStyle = th.ink; g.beginPath(); g.moveTo(W - 470, by + 20); g.lineTo(W - 170, by + 20); g.stroke();
-        g.font = "600 28px Figtree, sans-serif"; g.fillText("Date", W - 170, by + 64);
+        fit(dateText, "600 {s}px Figtree, sans-serif", 36, colW);
+        g.fillText(dateText, W - 170, by);
+        g.strokeStyle = th.ink; g.beginPath(); g.moveTo(W - 170 - colW, by + 20); g.lineTo(W - 170, by + 20); g.stroke();
+        g.font = "600 28px Figtree, sans-serif"; g.fillText("Date", W - 170, by + 62);
         g.textAlign = "center"; g.font = "600 22px Figtree, sans-serif"; g.fillStyle = th.accent;
-        g.fillText("zenjishoppazz.com", W / 2, H - 120);
+        g.fillText("zenjishoppazz.com", W / 2, H - 150);
       }
       draw();
       // Redraw when the fancy fonts have arrived.
