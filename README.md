@@ -47,6 +47,12 @@ assets/zc.css       shared look of the forms and sheets
 packs/index.html    buy a 5-card pack
 ```
 
+**After changing `assets/zc.js`:** raise the `?v=` number on its `<script>` line in every `index.html`. Phones and the website's network keep old copies; a new number makes everyone get the new file.
+
+```bash
+sed -i -E 's#zc\.js\?v=[0-9a-z]+#zc.js?v=NEW#' index.html */index.html
+```
+
 To add a card type:
 1. Copy a card folder.
 2. Change `type`, `fields` and `render()`.
