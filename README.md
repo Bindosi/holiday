@@ -12,7 +12,7 @@ Card content and payments run on the **Zenjishoppazz server** (`/api/cards`, in 
 |---|---|---|
 | `birthday/` | Blow out the candles | Shake the phone (or tap) to blow out the candles, then the message appears. Old free links like `birthday/#Mkali-5` still work. |
 | `eid/` | Light the lanterns | Shake or tap to light five lanterns over Stone Town, then the Eid wishes appear. Greetings: Eid Mubarak, Idd Mubarak, Eid al-Fitr, Eid al-Adha, Ramadan Kareem. |
-| `ask-out/` | The big question | "Will you go out with me?" (or any question). The No button runs away. Yes shows your message, when and where. |
+| `ask-out/` | The big question | "Will you go out with me?" (or any question). The maker picks the answer they want, Yes or No, and the other button runs away. The wanted answer shows your message, when and where. |
 | `sorry/` | A garden of sorry | Apology lines appear one at a time as they scroll, while flowers grow. Ends with "Will you forgive me?". |
 | `thank-you/` | Pop the balloons | Each balloon hides one reason. Pop them all for the thank-you note. |
 | `year-review/` | Our year in review | Story-style slides: funniest moment, best trip, inside joke and more, with up to 3 photos. |
