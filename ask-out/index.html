@@ -53,7 +53,7 @@
 </style>
 </head>
 <body>
-<script src="../assets/zc.js?v=20261229"></script>
+<script src="../assets/zc.js?v=20261229b"></script>
 <script>
 (() => {
   const QUESTIONS = [
@@ -118,6 +118,7 @@
         if (done) return;
         if (e) e.preventDefault();
         tries++;
+        ctx.count("dodge");
         const ar = area.getBoundingClientRect(), br = dodge.getBoundingClientRect();
         // Jump somewhere else on the card (inside the whole stage, not just the button row).
         const sr = box.getBoundingClientRect();
@@ -144,7 +145,7 @@
 
       want.addEventListener("click", () => {
         if (done) return;
-        done = true; dodge.remove();
+        done = true; ctx.count("play"); dodge.remove();
         ctx.confetti({ shapes: "heart", colors: ["#e8457c", "#ff8fb1", "#ffd6e3", "#c2185b"], count: 120 });
         if (ctx.sound.on) ctx.sound.chime();
         if (!ctx.preview && navigator.vibrate) navigator.vibrate([40, 30, 80]);

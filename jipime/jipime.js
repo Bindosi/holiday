@@ -64,6 +64,22 @@
     return { ok: res.ok && json.success !== false, status: res.status, message, data: json.data };
   }
 
+  // ------------------------------------------------------------ counting
+  // Tells the server a step happened, for the owner's dashboard: only the step's name,
+  // once a day per phone.
+  function count(event) {
+    if (isLocal && !sessionGet("jp:api")) return;
+    const day = new Date().toISOString().slice(0, 10);
+    let seen = store.get("jp:counted", null);
+    if (!seen || seen.day !== day) seen = { day, keys: [] };
+    if (seen.keys.includes(event)) return;
+    seen.keys.push(event);
+    store.set("jp:counted", seen);
+    try {
+      fetch(API.replace(/\/jipime$/, "/holiday/count"), { method: "POST", body: JSON.stringify({ item: "jipime", event }), mode: "no-cors", credentials: "omit", keepalive: true }).catch(() => {});
+    } catch (_) {}
+  }
+
   // ------------------------------------------------------------ state
   // pass: {code, expires_at}; bank cached for offline use until the pass ends.
   let pass = store.get("jp:pass", null);
@@ -345,6 +361,8 @@
       const right = questions.reduce((n, q, k) => n + (answers[k] === q.a ? 1 : 0), 0);
       const pct = Math.round(right / questions.length * 100);
       progress.add({ t: Date.now(), mode, right, total: questions.length, pct });
+      if (mode === "sample") { count("sample_done"); if (pct >= PASS_MARK) count("sample_pass"); }
+      if (mode === "exam") count("exam_done");
       results(questions, answers, pct, right, opts);
     }
     function stop() { clearInterval(timer); finished = true; window.removeEventListener("hashchange", stop); }
@@ -392,6 +410,7 @@
     loading("Tunaandaa mtihani wako…");
     const r = await api("GET", "/sample");
     if (!r.ok) { screen(top("Mtihani wa majaribio", null, "#/"), h("div", { class: "jp-err", text: r.message }), h("button", { class: "jp-btn", onclick: sample, text: "Jaribu tena" })); return; }
+    count("sample_start");
     runQuiz(r.data.questions.map(shuffleOptions), { mode: "sample", title: "Mtihani wa majaribio" });
   }
   async function needBank() {
@@ -437,6 +456,7 @@
   }
 
   async function signsLib() {
+    count("signs");
     loading();
     const { signs, cats } = await loadSigns();
     let cat = "", term = "";
@@ -504,6 +524,7 @@
     return /Dar_es_Salaam|Africa\//.test(tz) || /sw/i.test(navigator.language || "") ? "TZS" : "USD";
   }
   async function paySheet() {
+    count("price");
     const c = await loadCatalog();
     let cur = store.get("jp:cur", guessCurrency());
     const priceEl = h("div", { class: "jp-price" });
@@ -523,6 +544,7 @@
       err.hidden = true;
       btn.disabled = true; btn.textContent = "Inafungua malipo…";
       store.set("jp:phone", phone.value.trim()); store.set("jp:email", email.value.trim());
+      count("pay");
       const r = await api("POST", "/checkout", {
         currency: cur, return_url: location.origin + location.pathname,
         phone: phone.value.trim() || null, email: email.value.trim() || null,
@@ -585,6 +607,7 @@
     "\nUna siku " + ((catalog && catalog.pass && catalog.pass.days) || 30) + " kuanzia unapoitumia mara ya kwanza.";
 
   async function schoolHome() {
+    count("school");
     const c = await loadCatalog();
     const packs = c.school_packs || [];
     let size = (packs[1] || packs[0] || {}).size, cur = store.get("jp:cur", guessCurrency());
@@ -614,6 +637,7 @@
       if (name.value.trim().length < 2 || !phone.value.trim()) { err.textContent = "Weka jina la chuo na namba ya simu."; err.hidden = false; return; }
       store.set("jp:school-name", name.value.trim()); store.set("jp:phone", phone.value.trim()); store.set("jp:email", email.value.trim());
       btn.disabled = true; btn.textContent = "Inafungua malipo…";
+      count("school_pay");
       const r = await api("POST", "/school/checkout", { size, currency: cur, school_name: name.value.trim(), phone: phone.value.trim(), email: email.value.trim() || null, return_url: appLink() });
       if (!r.ok) { err.textContent = r.message; err.hidden = false; draw(); return; }
       location.href = r.data.checkout_url;
@@ -782,6 +806,7 @@
   }
   window.addEventListener("hashchange", route);
   (async () => {
+    count("visit");
     if (await handleReturn()) return;
     route();
   })();

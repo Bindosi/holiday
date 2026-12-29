@@ -48,7 +48,7 @@
 </style>
 </head>
 <body>
-<script src="../assets/zc.js?v=20261229"></script>
+<script src="../assets/zc.js?v=20261229b"></script>
 <script>
 (() => {
   // [field key, kicker shown on the slide, background]
@@ -136,7 +136,7 @@
         t0 = performance.now();
         zones.style.pointerEvents = slides[i].end ? "none" : "";
         if (ctx.sound.on && running) ctx.sound.tone(660 + i * 40, 0, 0.15, 0.05, "sine");
-        if (slides[i].end && running) ctx.confetti({ count: 100 });
+        if (slides[i].end && running) { ctx.count("play"); ctx.confetti({ count: 100 }); }
       }
       function loop(t) {
         if (!paused && running && !slides[i].end) {

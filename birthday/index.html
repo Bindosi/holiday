@@ -52,7 +52,7 @@
 </style>
 </head>
 <body>
-<script src="../assets/zc.js?v=20261229"></script>
+<script src="../assets/zc.js?v=20261229b"></script>
 <script>
 (() => {
   const TUNE = [ // "Happy Birthday to You" (traditional), as [note, beats]
@@ -203,6 +203,7 @@
       }
       function celebrate() {
         done = true;
+        ctx.count("play");
         ctx.confetti();
         if (ctx.sound.on) ctx.sound.chime();
         if (!ctx.preview && navigator.vibrate) navigator.vibrate([60, 40, 120]);

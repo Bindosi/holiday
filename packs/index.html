@@ -42,7 +42,7 @@
   <a class="zc-logo" href="../"><b>Zenji Cards</b><span>by Zenjishoppazz</span></a>
 </header>
 <main class="wrap" id="main"></main>
-<script src="../assets/zc.js?v=20261229"></script>
+<script src="../assets/zc.js?v=20261229b"></script>
 <script>
 (async () => {
   const { h, api, money, store, packs } = ZC;
@@ -91,6 +91,7 @@
     }
   }
 
+  ZC.count("visit", "packs");
   const cur0 = store.get("zc:currency", ZC.guessCurrency());
   const opt = (cur, title, methods) => h("label", { class: "zc-option" },
     h("input", { type: "radio", name: "cur", value: cur, checked: cur === cur0 }),
@@ -105,6 +106,7 @@
   const label = () => { const c = options.querySelector("input:checked").value; pay.textContent = "Pay " + money(c, p[c]); };
   options.addEventListener("change", label);
   pay.addEventListener("click", async () => {
+    ZC.count("pay", "packs");
     const c = options.querySelector("input:checked").value;
     store.set("zc:currency", c); store.set("zc:email", email.value.trim());
     pay.disabled = true; pay.textContent = "Opening payment…"; err.hidden = true;

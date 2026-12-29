@@ -48,7 +48,7 @@
 </style>
 </head>
 <body>
-<script src="../assets/zc.js?v=20261229"></script>
+<script src="../assets/zc.js?v=20261229b"></script>
 <script>
 (() => {
   const GREETINGS = [
@@ -196,7 +196,7 @@
         if (ctx.sound.on) ctx.sound.tone(NOTES[next.i], 0, 1.2, 0.12, "sine");
         const left = lanterns.filter((L) => L.target === 0).length;
         if (left === 0) {
-          done = true; box.classList.add("lit"); hint.textContent = "";
+          done = true; ctx.count("play"); box.classList.add("lit"); hint.textContent = "";
           setTimeout(() => {
             ctx.confetti({ colors: ["#f2c14e", "#fdf3d8", "#4fd1c5"], count: 110, y: 0.3 });
             if (ctx.sound.on) ctx.sound.chime();

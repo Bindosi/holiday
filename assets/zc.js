@@ -64,6 +64,23 @@
     return { ok: res.ok && json.success !== false, status: res.status, message, data: json.data };
   }
 
+  // ---------------------------------------------------------------- counting
+  // Tells the server a step happened, for the owner's dashboard. Only the page name and
+  // the step are sent. Each phone counts once a day per step (and per card, for viewers).
+  function count(event, item, once) {
+    if (isLocal && !sessionGet("zc:api")) return;
+    item = item || (def && def.type);
+    const day = new Date().toISOString().slice(0, 10), key = item + ":" + event + (once ? ":" + once : "");
+    let seen = store.get("zc:counted", null);
+    if (!seen || seen.day !== day) seen = { day, keys: [] };
+    if (seen.keys.includes(key)) return;
+    seen.keys.push(key);
+    store.set("zc:counted", seen);
+    try {
+      fetch(API.replace(/\/cards$/, "/holiday/count"), { method: "POST", body: JSON.stringify({ item, event }), mode: "no-cors", credentials: "omit", keepalive: true }).catch(() => {});
+    } catch (_) {}
+  }
+
   let catalog = null;
   async function getCatalog() {
     if (catalog) return catalog;
@@ -231,6 +248,7 @@
     if (title) document.title = title;
 
     const start = async () => {
+      ctx.count("open");
       unlockAudio();
       await enableMotion();
       setTimeout(() => { ctx.motionWorks = motionSeen; current.motionChecked && current.motionChecked(motionSeen); }, 1600);
@@ -259,6 +277,8 @@
       onShake(fn) { shakeListeners.add(fn); return () => shakeListeners.delete(fn); },
       sound: { tone, chime, pop, get on() { return !!audioCtx && !opts.preview; } },
       confetti: (o) => confetti(stage, o),
+      // Steps by the person who received the card; the maker's own tries do not count.
+      count(event) { if (!opts.preview && opts.cardId && !mine.get(opts.cardId)) count(event, null, opts.cardId); },
       api,
       h,
       money,
@@ -348,11 +368,13 @@
 
     document.body.append(top, main, bar);
     renderPreview();
+    count("visit");
     getCatalog().then((cat) => { const until = freeUntil(cat);
       priceText.textContent = until ? "Free until " + until : money("TZS", cat.card.TZS) + " · " + money("USD", cat.card.USD); });
   }
 
   function changed() {
+    count("start");
     saveDraft();
     clearTimeout(previewTimer);
     previewTimer = setTimeout(renderPreview, 250);
@@ -495,6 +517,7 @@
   async function getLink() {
     const problem = validate();
     if (problem) return alertSheet(problem);
+    count("link");
     const cat = await getCatalog();
     return freeUntil(cat) ? openFree(cat) : openPay();
   }
@@ -559,6 +582,7 @@
 
     payBtn.addEventListener("click", async () => {
       err.hidden = true;
+      count("pay");
       const cur = options.querySelector("input:checked").value;
       store.set("zc:currency", cur); store.set("zc:email", email.value.trim()); store.set("zc:phone", phone.value.trim());
       payBtn.disabled = true; payBtn.textContent = "Opening payment…";
@@ -679,6 +703,7 @@
     const text = (def.shareText ? def.shareText(cardData.data || {}) : "I made something for you 🎁") + " " + link;
     const input = h("input", { readonly: true, value: link, "aria-label": "Your card link", onfocus: (e) => e.target.select() });
     const copyBtn = h("button", { class: "zc-btn", type: "button", text: "Copy", onclick: async () => {
+      count("share");
       try { await navigator.clipboard.writeText(link); copyBtn.textContent = "Copied"; } catch (_) { input.select(); document.execCommand && document.execCommand("copy"); copyBtn.textContent = "Copied"; }
       setTimeout(() => (copyBtn.textContent = "Copy"), 1800);
     } });
@@ -688,8 +713,8 @@
       h("p", { text: "Send this link. It opens on any phone, no app needed." }),
       h("div", { class: "zc-linkbox" }, input, copyBtn),
       h("div", { class: "zc-share" },
-        h("a", { class: "zc-btn zc-wa", href: "https://wa.me/?text=" + encodeURIComponent(text), target: "_blank", rel: "noopener", text: "WhatsApp" }),
-        navigator.share ? h("button", { class: "zc-btn ghost", type: "button", text: "More apps", onclick: () => navigator.share({ text, url: link }).catch(() => {}) }) : null,
+        h("a", { class: "zc-btn zc-wa", href: "https://wa.me/?text=" + encodeURIComponent(text), target: "_blank", rel: "noopener", text: "WhatsApp", onclick: () => count("share") }),
+        navigator.share ? h("button", { class: "zc-btn ghost", type: "button", text: "More apps", onclick: () => { count("share"); navigator.share({ text, url: link }).catch(() => {}); } }) : null,
         h("a", { class: "zc-btn ghost", href: link, text: "Open card" })),
       h("p", { class: "zc-note", text: "Saved under My cards on this phone." }),
       h("a", { class: "zc-btn ghost block", href: SITE_ROOT, text: "Make another card" }),
@@ -697,5 +722,5 @@
   }
 
   // ---------------------------------------------------------------- public
-  window.ZC = { card, h, api, money, store, mine, packs, getCatalog, freeUntil, guessCurrency, unlockAudio, tone, chime, pop, confetti, SITE_ROOT, API, sheet };
+  window.ZC = { card, count, h, api, money, store, mine, packs, getCatalog, freeUntil, guessCurrency, unlockAudio, tone, chime, pop, confetti, SITE_ROOT, API, sheet };
 })();

@@ -54,7 +54,7 @@
 </style>
 </head>
 <body>
-<script src="../assets/zc.js?v=20261229"></script>
+<script src="../assets/zc.js?v=20261229b"></script>
 <script>
 (() => {
   ZC.card({
@@ -151,12 +151,12 @@
       raf = requestAnimationFrame(frame);
 
       yesBtn.addEventListener("click", () => {
-        bloomAll = 1; reply.textContent = "Thank you. I won't take it for granted.";
+        ctx.count("play"); bloomAll = 1; reply.textContent = "Thank you. I won't take it for granted.";
         ctx.confetti({ colors: PETALS, count: 90, y: 0.6 });
         if (!ctx.preview) { ZC.unlockAudio(); ctx.sound.chime(); }
         yesBtn.disabled = noBtn.disabled = true;
       });
-      noBtn.addEventListener("click", () => { reply.textContent = "That's fair. I'll keep showing you I mean it."; });
+      noBtn.addEventListener("click", () => { ctx.count("play"); reply.textContent = "That's fair. I'll keep showing you I mean it."; });
 
       return {
         destroy() { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); },

@@ -109,7 +109,7 @@
     <div><span id="life">Cards stay online for a year.</span> Questions? <a href="https://zenjishoppazz.com">zenjishoppazz.com</a></div>
   </footer>
 </main>
-<script src="assets/zc.js?v=20261229"></script>
+<script src="assets/zc.js?v=20261229b"></script>
 <script>
 (() => {
   const { h } = ZC;
@@ -142,6 +142,7 @@
       h("div", { class: "body" }, h("span", { class: "tag", text: c.tag }), h("h2", { text: c.title }), h("p", { text: c.text }))));
   });
 
+  ZC.count("visit", "home");
   ZC.getCatalog().then((cat) => {
     document.getElementById("price").textContent = ZC.money("TZS", cat.card.TZS) + " or " + ZC.money("USD", cat.card.USD);
     const until = ZC.freeUntil(cat);

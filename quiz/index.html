@@ -66,7 +66,7 @@
 </style>
 </head>
 <body>
-<script src="../assets/zc.js?v=20261229"></script>
+<script src="../assets/zc.js?v=20261229b"></script>
 <script>
 (() => {
   const SAMPLE = [
@@ -187,7 +187,7 @@
         } else {
           const r = await ctx.api("POST", "/" + ctx.cardId + "/answers", { name: player, answers });
           if (!r.ok) { panel.replaceChildren(h("h2", { text: "Could not send your answers" }), h("p", { text: r.message }), h("button", { class: "go", type: "button", text: "Try again", onclick: finish })); return; }
-          ({ score, total, review } = r.data); board = r.data.leaderboard; board.me = r.data.id;
+          ({ score, total, review } = r.data); board = r.data.leaderboard; board.me = r.data.id; ctx.count("play");
         }
         const pct = score / total;
         if (pct >= 0.6) ctx.confetti({ colors: ["#ffd166", "#ffffff", "#2bb673"], count: 120 });
