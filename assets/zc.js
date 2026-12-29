@@ -75,6 +75,11 @@
     if (cur === "TZS") return "TSh " + Math.round(amount).toLocaleString("en-US");
     return "$" + Number(amount).toFixed(2);
   }
+  // Last day of the free period as text ("31 January 2027"), or null when cards are paid.
+  function freeUntil(cat) {
+    const m = cat && cat.free && /^(\d{4})-(\d{2})-(\d{2})$/.exec(cat.free.until);
+    return m ? new Date(+m[1], m[2] - 1, +m[3]).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : null;
+  }
   function guessCurrency() {
     try {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
@@ -339,11 +344,12 @@
         h("div", { class: "zc-phone" }, previewStage),
         h("div", { class: "zc-preview-note", text: "Live preview. The person you send it to sees it full screen." })));
     const bar = h("div", { class: "zc-paybar" }, priceText,
-      h("button", { class: "zc-btn primary", type: "button", text: "Get my link", onclick: openPay }));
+      h("button", { class: "zc-btn primary", type: "button", text: "Get my link", onclick: getLink }));
 
     document.body.append(top, main, bar);
     renderPreview();
-    getCatalog().then((cat) => { priceText.textContent = money("TZS", cat.card.TZS) + " · " + money("USD", cat.card.USD); });
+    getCatalog().then((cat) => { const until = freeUntil(cat);
+      priceText.textContent = until ? "Free until " + until : money("TZS", cat.card.TZS) + " · " + money("USD", cat.card.USD); });
   }
 
   function changed() {
@@ -485,10 +491,39 @@
   }
   function flatFields(list) { return list.flatMap((f) => (f.type === "row" ? flatFields(f.fields) : [f])); }
 
-  // ---------------------------------------------------------------- pay sheet
-  async function openPay() {
+  // ---------------------------------------------------------------- free period
+  async function getLink() {
     const problem = validate();
     if (problem) return alertSheet(problem);
+    const cat = await getCatalog();
+    return freeUntil(cat) ? openFree(cat) : openPay();
+  }
+
+  function openFree(cat) {
+    const price = money("TZS", cat.card.TZS) + " / " + money("USD", cat.card.USD);
+    const err = h("p", { class: "zc-error", role: "alert", hidden: true });
+    const go = h("button", { class: "zc-btn primary block", type: "button", text: "Get my free link", onclick: async () => {
+      err.hidden = true; go.disabled = true; go.textContent = "Making your link…";
+      const d = await ensureDraft();
+      const r = d.ok ? await api("POST", "/" + state.id + "/free", {}, state.token) : d;
+      if (r.ok) { back.remove(); return done(r.data); }
+      go.disabled = false; go.textContent = "Get my free link";
+      if (r.status === 402) { catalog = null; back.remove(); return openPay(); } // the free period ended while this page was open
+      err.textContent = r.message; err.hidden = false;
+    } });
+    const back = sheet([
+      h("h2", { text: "Free until " + freeUntil(cat) }),
+      h("p", { text: "Try Zenji Cards for free. Your card stays online for " + cat.free.days + " days, and you can share it as many times as you like." }),
+      err,
+      go,
+      h("div", { class: "zc-divider", text: "or" }),
+      h("button", { class: "zc-btn ghost block", type: "button", text: "Keep it online for a year: " + price, onclick: () => { back.remove(); openPay(); } }),
+      def.noBranding ? h("p", { class: "zc-note", text: "You can also remove “Made with Zenji Cards” there." }) : null,
+    ]);
+  }
+
+  // ---------------------------------------------------------------- pay sheet
+  async function openPay() {
     const cat = await getCatalog();
     const savedPacks = packs.all();
     const cur0 = store.get("zc:currency", guessCurrency());
@@ -628,8 +663,8 @@
   function finishPaymentPrompt(id, owned) {
     document.body.innerHTML = "";
     document.body.append(h("div", { class: "zc-msg" }, h("div", { class: "box" },
-      h("h2", { text: "Not paid yet" }),
-      h("p", { text: "This card is saved but not live. Finish paying to get the link." }),
+      h("h2", { text: "Not live yet" }),
+      h("p", { text: "This card is saved but not live. Finish it to get the link." }),
       h("a", { class: "zc-btn", href: pageUrl(), text: "Finish my card", style: { background: "#ffb000", color: "#1e1530" } }),
       h("button", { class: "zc-btn ghost", type: "button", text: "I already paid, check again", style: { color: "#fff" },
         onclick: () => returnFromPayment(id, owned, "successful") }))));
@@ -662,5 +697,5 @@
   }
 
   // ---------------------------------------------------------------- public
-  window.ZC = { card, h, api, money, store, mine, packs, getCatalog, guessCurrency, unlockAudio, tone, chime, pop, confetti, SITE_ROOT, API, sheet };
+  window.ZC = { card, h, api, money, store, mine, packs, getCatalog, freeUntil, guessCurrency, unlockAudio, tone, chime, pop, confetti, SITE_ROOT, API, sheet };
 })();

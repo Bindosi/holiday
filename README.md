@@ -33,6 +33,10 @@ Card content and payments run on the **Zenjishoppazz server** (`/api/cards`, in 
 
 The cards a buyer made on a phone are listed under **My cards** on the home page of that phone. Prices are set on the server in `config/cards.php`.
 
+## Free period
+
+While the server has a free period (`CARDS_FREE_UNTIL`, see `docs/zenji-cards.md` in `Bindosi/backend-web`), **Get my link** gives the link without payment, and the free card stays online for 30 days. Buyers can still pay to keep a card for a year. When the date passes, the pages go back to the paid flow by themselves.
+
 ## Files
 
 ```

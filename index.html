@@ -41,6 +41,7 @@
   .hero p { margin: 0; font-size: 18px; color: var(--ink-2); max-width: 52ch; }
   .steps { display: flex; flex-wrap: wrap; gap: 8px 18px; font-weight: 700; font-size: 14px; color: var(--ink-2); }
   .steps span b { color: var(--ink); }
+  .hero .free { justify-self: start; padding: 10px 16px; border-radius: 14px; background: #e3f4e8; color: #1f6b3a; font-size: 16px; font-weight: 700; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 16px; }
   .tile { display: grid; grid-template-rows: 150px auto; border-radius: 20px; overflow: hidden; text-decoration: none; background: var(--panel); border: 1px solid var(--line);
           transition: transform .15s, box-shadow .15s; }
@@ -78,7 +79,8 @@
   <section class="hero">
     <h1>Send something they can <em>play with</em>.</h1>
     <p>Interactive cards that open as a link on any phone. They shake to blow out candles, light Eid lanterns, pop balloons, or try to press “No”.</p>
-    <div class="steps"><span><b>1.</b> Pick a card</span><span><b>2.</b> Type their name and your message</span><span><b>3.</b> Pay <span id="price">TSh 2,000 or $0.99</span> and share the link</span></div>
+    <div class="steps"><span><b>1.</b> Pick a card</span><span><b>2.</b> Type their name and your message</span><span><b>3.</b> <span id="step3">Pay <span id="price">TSh 2,000 or $0.99</span> and share the link</span></span></div>
+    <p class="free" id="free" hidden></p>
   </section>
 
   <div class="grid" id="cards"></div>
@@ -104,7 +106,7 @@
 
   <footer>
     <div>Pay with M-Pesa, Mixx by Yas, Airtel Money, card, Apple Pay or Google Pay. Payments by Flutterwave.</div>
-    <div>Cards stay online for a year. Questions? <a href="https://zenjishoppazz.com">zenjishoppazz.com</a></div>
+    <div><span id="life">Cards stay online for a year.</span> Questions? <a href="https://zenjishoppazz.com">zenjishoppazz.com</a></div>
   </footer>
 </main>
 <script src="assets/zc.js"></script>
@@ -142,6 +144,14 @@
 
   ZC.getCatalog().then((cat) => {
     document.getElementById("price").textContent = ZC.money("TZS", cat.card.TZS) + " or " + ZC.money("USD", cat.card.USD);
+    const until = ZC.freeUntil(cat);
+    if (until) {
+      document.getElementById("step3").textContent = "Share the link";
+      const free = document.getElementById("free");
+      free.textContent = "Every card is free until " + until + ". After that, a card costs " + ZC.money("TZS", cat.card.TZS) + " or " + ZC.money("USD", cat.card.USD) + ".";
+      free.hidden = false;
+      document.getElementById("life").textContent = "Free cards stay online for " + cat.free.days + " days, paid cards for a year.";
+    }
     document.getElementById("packText").textContent = "Get " + cat.pack.credits + " cards for " + ZC.money("TZS", cat.pack.TZS) + " or " + ZC.money("USD", cat.pack.USD) + ". Use them on any card, any time.";
   });
 
@@ -159,7 +169,7 @@
     const live = c.status === "active";
     list.append(h("a", { class: "row", href: live ? (c.link || c.type + "/?c=" + c.id) : c.type + "/" },
       h("div", {}, h("b", { text: c.title || names[c.type] || "Card" }), h("small", { text: (names[c.type] || c.type) + " · " + new Date(c.created || Date.now()).toLocaleDateString() })),
-      h("span", { class: "pill " + (live ? "live" : "draft"), text: live ? "Live" : "Not paid" })));
+      h("span", { class: "pill " + (live ? "live" : "draft"), text: live ? "Live" : "Not finished" })));
   });
 })();
 </script>
