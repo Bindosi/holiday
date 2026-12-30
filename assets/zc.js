@@ -1,5 +1,5 @@
 /*
-  Zenji Cards engine. Every card page loads this file, then calls ZC.card({...}).
+  Furaha Cards engine. Every card page loads this file, then calls ZC.card({...}).
 
   One page, three modes, picked from the address:
     /birthday/            maker: form + live preview, then pay and share
@@ -240,7 +240,7 @@
     current = def.render(stage, data, ctx) || {};
     if (!opts.noBranding) {
       const foot = h("div", { class: "zc-foot" + (def.footDark ? " dark" : "") },
-        h("a", { href: SITE_ROOT, text: "Made with Zenji Cards · Make your own" }),
+        h("a", { href: SITE_ROOT, text: "Made with Furaha Cards · Make your own" }),
         opts.cardId ? h("button", { type: "button", text: "Report", onclick: () => report(opts.cardId) }) : null);
       view.append(foot);
     }
@@ -345,7 +345,7 @@
     document.body.style.overflow = "";
 
     const top = h("header", { class: "zc-top" },
-      h("a", { class: "zc-logo", href: SITE_ROOT }, h("b", { text: "Zenji Cards" }), h("span", { text: "by Zenjishoppazz" })),
+      h("a", { class: "zc-logo", href: SITE_ROOT }, h("b", { text: "Furaha Cards" }), h("span", { text: "Furaha means joy" })),
       h("nav", {}, h("a", { class: "zc-btn ghost small", href: SITE_ROOT + "#mine", text: "My cards" })));
 
     const form = h("form", { class: "zc-form", onsubmit: (e) => e.preventDefault(), novalidate: true });
@@ -536,12 +536,12 @@
     } });
     const back = sheet([
       h("h2", { text: "Free until " + freeUntil(cat) }),
-      h("p", { text: "Try Zenji Cards for free. Your card stays online for " + cat.free.days + " days, and you can share it as many times as you like." }),
+      h("p", { text: "Try Furaha Cards for free. Your card stays online for " + cat.free.days + " days, and you can share it as many times as you like." }),
       err,
       go,
       h("div", { class: "zc-divider", text: "or" }),
       h("button", { class: "zc-btn ghost block", type: "button", text: "Keep it online for a year: " + price, onclick: () => { back.remove(); openPay(); } }),
-      def.noBranding ? h("p", { class: "zc-note", text: "You can also remove “Made with Zenji Cards” there." }) : null,
+      def.noBranding ? h("p", { class: "zc-note", text: "You can also remove “Made with Furaha Cards” there." }) : null,
     ]);
   }
 
@@ -618,7 +618,7 @@
       options,
       h("label", { class: "zc-field" }, h("span", { text: "Email for your receipt (optional)" }), email),
       phoneField,
-      noBrand ? h("label", { class: "zc-check" }, noBrand, h("span", {}, "Remove “Made with Zenji Cards” ",
+      noBrand ? h("label", { class: "zc-check" }, noBrand, h("span", {}, "Remove “Made with Furaha Cards” ",
         h("small", { class: "zc-note", text: "(+" + money("TZS", cat.no_branding.TZS) + " / " + money("USD", cat.no_branding.USD) + ")" }))) : null,
       err,
       payBtn,

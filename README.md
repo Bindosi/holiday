@@ -1,6 +1,6 @@
-# Zenji Cards (holiday)
+# Furaha Cards (holiday)
 
-Interactive cards people send as a link: birthdays, Eid, love, apologies, thank-yous, a year in review, certificates, countdowns and quizzes. Buyers make a card in under two minutes, pay, and share the link. Each card shows a small "Made with Zenji Cards" line, so every card advertises the next one.
+Interactive cards people send as a link: birthdays, Eid, love, apologies, thank-yous, a year in review, certificates, countdowns and quizzes. Buyers make a card in under two minutes, pay, and share the link. Each card shows a small "Made with Furaha Cards" line, so every card advertises the next one.
 
 The site runs on **GitHub Pages**: https://bindosi.github.io/holiday/
 
@@ -47,10 +47,10 @@ assets/zc.css       shared look of the forms and sheets
 packs/index.html    buy a 5-card pack
 ```
 
-**After changing `assets/zc.js`:** raise the `?v=` number on its `<script>` line in every `index.html`. Phones and the website's network keep old copies; a new number makes everyone get the new file.
+**After changing `assets/zc.js` or `assets/zc.css`:** raise its `?v=` number in every `index.html`. Phones and the website's network keep old copies; a new number makes everyone get the new file.
 
 ```bash
-sed -i -E 's#zc\.js\?v=[0-9a-z]+#zc.js?v=NEW#' index.html */index.html
+sed -i -E 's#zc\.(js|css)\?v=[0-9a-z]+#zc.\1?v=NEW#' index.html */index.html
 ```
 
 To add a card type:
@@ -71,4 +71,4 @@ The `?api=` switch only works on `localhost`. The real site always uses `https:/
 
 ## Jipime Udereva (`jipime/`)
 
-Swahili driving-theory practice: free sample exam and road-signs library; a paid pass (Flutterwave, same server as Zenji Cards) unlocks timed exams, topic practice, "repeat my mistakes" and progress. Server side and how to update the questions: `docs/jipime.md` in the backend repo.
+Swahili driving-theory practice: free sample exam and road-signs library; a paid pass (Flutterwave, same server as Furaha Cards) unlocks timed exams, topic practice, "repeat my mistakes" and progress. Server side and how to update the questions: `docs/jipime.md` in the backend repo.

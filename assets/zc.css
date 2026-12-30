@@ -1,4 +1,4 @@
-/* Zenji Cards: shared look for the gallery, the card makers and the payment/share sheets.
+/* Furaha Cards: shared look for the gallery, the card makers and the payment/share sheets.
    Each card brings its own stage styles; this file is the shell around them. */
 :root {
   --paper: #f7f4fb;
@@ -49,6 +49,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .zc-logo { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 800; letter-spacing: -.01em; }
 .zc-logo b { font-family: var(--display); font-weight: 400; font-size: 22px; color: var(--magenta); }
 .zc-logo span { font-size: 13px; color: var(--ink-2); font-weight: 600; }
+.zc-logo b, .zc-logo span, .zc-top .zc-btn { white-space: nowrap; }
+@media (max-width: 480px) { .zc-logo { flex-direction: column; align-items: flex-start; gap: 0; line-height: 1.25; } }
 .zc-top nav { display: flex; gap: 6px; flex-wrap: wrap; }
 
 /* ---------- buttons and fields ---------- */
